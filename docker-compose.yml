@@ -1,0 +1,79 @@
+version: '3.8'
+
+services:
+  django:
+    build:
+      context: .
+      dockerfile: docker/django.Dockerfile
+    command: ["/app/scripts/entrypoint.sh", "django"]
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    environment:
+      - DJANGO_SETTINGS_MODULE=todo_project.settings
+    env_file:
+      - .env
+    depends_on:
+      - redis
+
+  bot:
+    build:
+      context: .
+      dockerfile: docker/bot.Dockerfile
+    command: ["/app/scripts/entrypoint.sh", "bot"]
+    environment:
+      - API_BASE_URL=http://django:8000/api/
+    env_file:
+      - .env
+    depends_on:
+      - django
+
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  celery_worker:
+    build:
+      context: .
+      dockerfile: docker/django.Dockerfile
+    command: ["/app/scripts/entrypoint.sh", "celery-worker"]
+    environment:
+      - DJANGO_SETTINGS_MODULE=todo_project.settings
+    env_file:
+      - .env
+    volumes:
+      - .:/app
+    depends_on:
+      - redis
+      - django
+
+  celery_beat:
+    build:
+      context: .
+      dockerfile: docker/django.Dockerfile
+    command: ["/app/scripts/entrypoint.sh", "celery-beat"]
+    environment:
+      - DJANGO_SETTINGS_MODULE=todo_project.settings
+    env_file:
+      - .env
+    volumes:
+      - .:/app
+    depends_on:
+      - redis
+      - django
+
+volumes:
+  postgres_data:

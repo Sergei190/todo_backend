@@ -1,0 +1,1 @@
+default_app_config = 'todo_project.apps.users.apps.UsersConfig'

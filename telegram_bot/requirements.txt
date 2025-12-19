@@ -1,0 +1,4 @@
+aiogram~=3.23.0
+aiogram_dialog~=2.4.0
+aiohttp~=3.13.2
+python-decouple~=3.8
